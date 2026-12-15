@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYLINE · 펜트하우스 스튜디오</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="logo">SKY<span>LINE</span></div>
+        <div class="sub">Penthouse Studio · 펜트하우스 설계 시뮬레이터</div>
+      </div>
+
+      <nav class="modes">
+        <button data-mode="structure"><b>01</b> 구조 설계</button>
+        <button data-mode="interior"><b>02</b> 인테리어</button>
+        <button data-mode="walk"><b>03</b> 둘러보기</button>
+      </nav>
+
+      <!-- 구조 설계 -->
+      <section class="panel" id="panel-structure">
+        <h3>벽 도구</h3>
+        <div class="tools">
+          <button data-tool="wall"><i class="sw sw-wall"></i>벽</button>
+          <button data-tool="glass"><i class="sw sw-glass"></i>통유리</button>
+          <button data-tool="half"><i class="sw sw-half"></i>낮은 벽</button>
+          <button data-tool="door"><i class="sw sw-door"></i>문 내기</button>
+          <button data-tool="erase"><i class="sw sw-erase"></i>지우기</button>
+          <button data-tool="void"><i class="sw sw-void"></i>오픈 보이드</button>
+        </div>
+
+        <h3>복층</h3>
+        <button class="wide" id="btn-stairs"><span>🪜</span> 계단 놓기 <small>1층에 놓으면 2층 바닥이 자동으로 뚫려요</small></button>
+        <p class="tip">
+          바닥을 클릭해 시작점, 다시 클릭해 끝점을 찍으면 벽이 생겨요. 계속 클릭하면 이어서 그려지고,
+          <kbd>우클릭</kbd> 또는 <kbd>ESC</kbd>로 끝냅니다. 각도는 45° 단위로 맞춰지며 <kbd>Shift</kbd>를 누르면 자유롭게 그려요.
+        </p>
+
+        <h3>평면 정보</h3>
+        <div class="stats" id="stats"></div>
+      </section>
+
+      <!-- 인테리어 -->
+      <section class="panel" id="panel-interior">
+        <h3 id="floor-title">바닥재</h3>
+        <div class="floors" id="floor-list"></div>
+
+        <h3>벽 색상</h3>
+        <div class="colors" id="wall-colors"></div>
+
+        <h3>가구 · 오브제</h3>
+        <div class="cats" id="cat-tabs"></div>
+        <div class="catalog" id="catalog"></div>
+
+        <div class="sel hidden" id="sel">
+          <div class="sel-head"><span id="sel-name"></span><small id="sel-size"></small></div>
+          <label class="row">색상 <input type="color" id="sel-color" /></label>
+          <div class="btns">
+            <button id="sel-rot">↻ 회전</button>
+            <button id="sel-dup">복제</button>
+            <button id="sel-del" class="danger">삭제</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 둘러보기 -->
+      <section class="panel" id="panel-walk">
+        <h3>이동하기</h3>
+        <div class="teleports">
+          <button data-spot="living">거실</button>
+          <button data-spot="kitchen">주방</button>
+          <button data-spot="bedroom">안방</button>
+          <button data-spot="terrace">테라스</button>
+          <button data-spot="upper">2층 라운지</button>
+          <button data-spot="suite">2층 마스터룸</button>
+        </div>
+        <p class="tip">
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게 ·
+          <kbd>ESC</kbd> 일시정지. 계단으로 걸어가면 2층에 올라가요. 상단에서 시간대를 바꿔 노을과 야경도 보세요.
+        </p>
+      </section>
+
+      <div class="file">
+        <button id="btn-export">파일로 저장</button>
+        <button id="btn-import">불러오기</button>
+        <button id="btn-default">기본 펜트하우스</button>
+        <button id="btn-empty">빈 도면</button>
+        <input type="file" id="file-input" accept=".json,application/json" hidden />
+      </div>
+    </aside>
+
+    <main id="stage">
+      <div id="topbar">
+        <div class="seg" id="time-seg">
+          <button data-time="day">☀ 낮</button>
+          <button data-time="sunset">◐ 노을</button>
+          <button data-time="night">☾ 밤</button>
+        </div>
+        <div class="seg" id="level-seg">
+          <button data-level="0">1층</button>
+          <button data-level="1">2층</button>
+        </div>
+        <div class="seg">
+          <button id="btn-view3d">3D</button>
+          <button id="btn-plan">평면</button>
+        </div>
+        <button id="btn-walls" class="chip">벽 높이: 전체</button>
+        <button id="btn-undo" class="chip">↶ 되돌리기</button>
+      </div>
+
+      <div id="hint"></div>
+      <div id="measure" class="measure hidden"></div>
+      <div id="toast" class="toast"></div>
+      <canvas id="minimap" class="hidden"></canvas>
+      <div id="crosshair" class="hidden"></div>
+
+      <div id="walk-overlay" class="hidden">
+        <div class="card">
+          <h2>펜트하우스 둘러보기</h2>
+          <p>클릭하면 1인칭 시점으로 집 안을 걸어 다닐 수 있어요.</p>
+          <button id="btn-lock" class="primary">▶ 시작하기</button>
+          <button id="btn-back">편집으로 돌아가기</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
